@@ -1,0 +1,110 @@
+#Directories for neccessary files in submitting a VASP jobs. e.g. slurm.sh and vdw_kernel.bindat.
+attachment_path: /home/lhr/code/gromagics/test/attachment
+#Directory for storing the work directory.
+work_dir: /home/lhr/code/gromagics/test/work
+#Path of database for storing the mcp tool execution records.
+db_path: /home/lhr/code/gromagics/test/record/record.db
+#API key for the Materials Project.
+mp_api_key: your-mp-api-key
+#Directory for storing the downloaded structures.
+structure_path: /home/lhr/code/gromagics/test/downloads
+#Default mdp settings for different MD jobs.
+GROMACS_default_mdp:
+  energy_min:
+    integrator: "steep"
+    emtol: 10000
+    emstep: 0.001
+    nsteps: 50000
+    nstlist: 1
+    cutoff-scheme: "Verlet"
+    ns_type: "grid"
+    coulombtype: "PME"
+    rcoulomb: 1.2
+    rvdw: 1.2
+    pbc: "xyz"
+
+  nvt:
+    integrator: "md"
+    dt: 0.002
+    nsteps: 250000
+    nstxout: 500
+    nstvout: 500
+    nstenergy: 500
+    nstlog: 500
+    continuation: "no"
+    constraint_algorithm: "lincs"
+    constraints: "h-bonds"
+    lincs_iter: 1
+    lincs_order: 4
+    cutoff-scheme: "Verlet"
+    ns_type: "grid"
+    nstlist: 10
+    rcoulomb: 1.2
+    rvdw: 1.2
+    coulombtype: "PME"
+    pbc: "xyz"
+    tcoupl: "V-rescale"
+    tc-grps: "system"
+    tau_t: 0.1
+    ref_t: 300
+    pcoupl: "no"
+
+  npt:
+    integrator: "md"
+    dt: 0.002
+    nsteps: 250000
+    nstxout: 500
+    nstvout: 500
+    nstenergy: 500
+    nstlog: 500
+    continuation: "yes"
+    constraint_algorithm: "lincs"
+    constraints: "h-bonds"
+    lincs_iter: 1
+    lincs_order: 4
+    cutoff-scheme: "Verlet"
+    ns_type: "grid"
+    nstlist: 10
+    rcoulomb: 1.2
+    rvdw: 1.2
+    coulombtype: "PME"
+    pbc: "xyz"
+    tcoupl: "V-rescale"
+    tc-grps: "system"
+    tau_t: 0.1
+    ref_t: 300
+    pcoupl: "Berendsen"
+    pcoupltype: "isotropic"
+    tau_p: 2.0
+    ref_p: 1.0
+    compressibility: 4.5e-5
+  md:
+    integrator: "md"
+    dt: 0.002
+    nsteps: 5000000
+    nstxout: 5000
+    nstvout: 5000
+    nstenergy: 5000
+    nstlog: 5000
+    nstxout-compressed: 5000
+    continuation: "yes"
+    constraint_algorithm: "lincs"
+    constraints: "h-bonds"
+    lincs_iter: 1
+    lincs_order: 4
+    cutoff-scheme: "Verlet"
+    ns_type: "grid"
+    nstlist: 20
+    rcoulomb: 1.2
+    rvdw: 1.2
+    coulombtype: "PME"
+    pbc: "xyz"
+    tcoupl: "Nose-Hoover"
+    pcoupltype: "isotropic"
+    tau_t: 1.0
+    ref_t: 300
+    pcoupl: "Parrinello-Rahman"
+    pcoupltype: "isotropic"
+    tau_p: 5.0
+    ref_p: 1.0
+    compressibility: 4.5e-5

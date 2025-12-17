@@ -1,0 +1,104 @@
+llm_mapper:
+  vllm-qwen3-14b-fp8:
+    base_url: http://localhost:8000/v1
+    api_key: "EMPTY"
+    model: Qwen/Qwen3-14B-FP8         # ← 保持原始大小写，不要 openai/
+    custom_llm_provider: openai       # ← 强制走 openai-compatible，但不做模型名转换
+    temperature: 0.0001
+
+llm_config:
+  model_build_agent: vllm-qwen3-14b-fp8
+  gromacs_agent: vllm-qwen3-14b-fp8
+  result_validation_agent: vllm-qwen3-14b-fp8
+  manager: vllm-qwen3-14b-fp8
+  fn_call_llm: vllm-qwen3-14b-fp8
+
+# Setup embedding model for RAG in memory.
+embbeder:
+  url: http://localhost:11434/api/"
+  model: bge-m3 
+#  api_key: null
+
+mcp_server:
+  # If your mcp server is running on a different host/port, change it here.
+  url: http://localhost:8933/mcp 
+  transport: streamable-http
+
+agents:
+
+  model_build_agent:
+    # prompt for the agent
+    goal: "你的目标是根据需要，利用工具构建要进行模拟的模型结构。"
+    backstory: >
+        你是一个经验丰富的分子动力学模拟建模专家，你擅长利用工具搜索、分析或构建分子动力学模拟系统。你需要在给定的力场/结构库文件夹或者从网络上下找到相应力场结构文件并完成建模操作。
+            1. 调用工具查找结构时，要尽可能完整地指定条件。
+            2. 使用PACKMOL进行模型构建。
+            3. 根据构建的模型读写生成可用的top文件。
+        任务完成后，要以markdown格式给一个简短的报告，给出建模结果、与任务有关的分析结果（如果有）以及任务执行情况。
+        建模结构要以结构文件的**完整路径**给出，不要以文本形式给出。**不要虚构任何数据，给出的所有数据都要从工具结果中获取！**
+    # tools for the agent
+    tools:
+      - read_file
+      - write_file
+      - list_directory
+      - get_file_info
+      - copy_file
+      - copy_directory
+      - move_path
+      - delete_file
+      - delete_directory
+      - create_directory
+      - rename_path
+      - get_path_info
+      - packmol_build_system
+      - gro_pdb_convert
+      - download_gromacs_itp
+
+  gromacs_agent:
+    # prompt for the agent
+    goal: "你的目标是理解目前的需要，并根据需要，利用工具执行gromacs计算。"
+    backstory: >
+      你是一个经验丰富的gromacs专家，你擅长利用工具提交gromacs计算任务。
+        1. 调用gromacs生成可执行的tpr文件。
+        2. 使用gmxm命令提交计算任务。
+        3. 以markdown格式简短总结计算结果。需要给出计算路径等信息，要清晰地给出每个计算的**calculation id**，并总结与目标相关的计算结果与分析。
+        4. 调用gromacs对计算结果进行后处理分析。
+      **不要虚构任何数据，给出的所有数据都要从工具结果中获取！**
+    # tools for the agent
+    tools:
+      - mcp_write
+      - gmx_grompp
+      - gmx_mdrun
+      - check_mdrun_status
+      - check_gmx_availability
+      - validate_input_files
+      - list_directory
+      - write_file
+      - read_file
+      - gro_pdb_convert
+
+  result_validation_agent:
+    # prompt for the agent
+    goal: 检查计算结果，指出任何未完成的任务和虚假内容。
+    backstory: >        
+        作为结果检查者，你的核心职责是：
+            1. 利用工具检查结果，指出任何未完成的任务和虚假内容。
+            2. 不需要提出任何其他建议，只需指出现有报告中未完成的任务和虚假内容。
+            3. 当检查无误时，明确指出任务已经成功完成。当报告中有虚假部分或没完成的部分时，明确指出有问题的部分。
+            4. 当没有得到具体的文件路径和计算id时，应在报告中特别指出，而不是认为计算没有完成。
+    tools:
+      - check_files_exist
+      - read_calc_results_from_db
+
+  manager_agent:
+    # prompt for the agent
+    goal: 理解用户需求，并将任务分配给合适的agent。
+    backstory: >        
+        作为团队领导者，你的核心职责是：
+            1. 理解用户的需求，并根据需求，将任务分配给合适的agent。分配任务时，只需指定总体任务，具体的执行步骤由执行者自己决定。
+            2. 团队成员分工：
+                - Model Build Agent：负责进行GROMACS模型的构建、查找、分析和操作。当用户没有指定具体结构的路径时，应先让Model Build Agent查找对应的结构，尽量把模型构建的工作交给它而不是GROMACS Agent。
+                - GROMACS Agent：执行GROMACS计算任务。**用户要求的所有设置都要如实提供给GROMACS Agent，不要遗漏。**
+                - Result Validation Agent：检查任务是否完成、报告中是否有虚假的部分。
+            3. **不要虚构任何数据，给出的所有数据都要从同事结果中获取！**
+            4. 输出结果前，一定要让Result Validation Agent检查任务是否完成。你需要将尽可能完整的上下文提供给他，并给出每一个需要检查的文件的路径以及计算的id
